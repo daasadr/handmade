@@ -1,9 +1,15 @@
-version: '3.9'
+# Bez limitu rostou logy donekonečna a zaplní disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
   postgres:
     image: postgres:16-alpine
     container_name: handmade_postgres
+    logging: *logging
     restart: unless-stopped
     environment:
       POSTGRES_USER: handmade
@@ -23,6 +29,9 @@ services:
       dockerfile: Dockerfile
       target: production
     container_name: handmade_backend
+    # Pevné jméno: podle něj deploy.sh vrací předchozí verzi.
+    image: handmade-backend:latest
+    logging: *logging
     restart: unless-stopped
     # Delší než nejdelší request (analýza volá Claude ~vteřiny) — ať Docker při
     # deployi neutne uživateli operaci uprostřed. Výchozích 10 s je málo.
@@ -58,7 +67,9 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
-      NODE_ENV: ${NODE_ENV:-development}
+      # Výchozí je production: v development TypeORM sám přepisuje schéma databáze
+      # (synchronize) a migrace se nespustí.
+      NODE_ENV: ${NODE_ENV:-production}
       PORT: 3001
       FRONTEND_URL: ${FRONTEND_URL}
     ports:
@@ -73,6 +84,9 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     container_name: handmade_frontend
+    # Pevné jméno: podle něj deploy.sh vrací předchozí verzi.
+    image: handmade-frontend:latest
+    logging: *logging
     restart: unless-stopped
     depends_on:
       - backend

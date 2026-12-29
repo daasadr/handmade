@@ -20,7 +20,7 @@
 | Vrstva | Technologie | Verze |
 |--------|------------|-------|
 | Backend | NestJS (REST API) | 11.x |
-| Frontend | Next.js App Router | 16.2.3 |
+| Frontend | Next.js App Router | 16.5.3 |
 | UI komponenty | shadcn/ui (base-nova, @base-ui/react) | — |
 | Styling | Tailwind CSS | 4.x |
 | Databáze | PostgreSQL | 16 |
@@ -263,12 +263,14 @@ proběhne s AI skóre. Konkurence je bonus, ne blokující závislost.
 ```bash
 /opt/handmade/deploy/deploy.sh
 ```
-Skript udělá: `git pull --ff-only` → build → `up -d` → počká na `/api/health`
-(200 = backend naběhl, migrace proběhly, DB žije) → smaže **jen staré images
-tohoto projektu** (žádný globální prune, aby nesáhl na almostthere/skrytokraj/
-familyfood). Když health check do 60 s neodpoví, skončí chybou a staré images
-nechá pro rollback. Ruční varianta zůstává: `git pull origin master && docker
-compose -f docker-compose.prod.yml up -d --build`.
+Skript udělá: `git pull --ff-only` → označí běžící verzi jako `previous` → build
+(`--pull`) → záloha databáze do `.deploy/backups` (posledních 5) → `up -d` →
+počká, až třikrát po sobě odpoví `/api/health` i frontend → teprve pak úklid,
+**jen images tohoto projektu** (žádný globální prune, aby nesáhl na almostthere/
+skrytokraj/familyfood). Když nová verze do 90 s neodpoví, skript sám vrátí
+předchozí; **pokud ale mezitím proběhla migrace, nevrátí ji** a vypíše, kde je
+záloha. Ručně: `deploy/deploy.sh rollback`. Bez `NODE_ENV=production` v `.env`
+skript nenasadí.
 
 **GitHub repo:** https://github.com/daasadr/handmade.git, větev `master`
 
@@ -335,7 +337,7 @@ Stripe platby jsou **fáze 2** — zatím neimplementováno. Plán se mění ru�
 |-----|------|--------|
 | AI vrací JSON v markdown blocích | ✅ Opraveno | `ai/ai.service.ts` |
 | DTO bez class-validator dekorátorů | ✅ Opraveno | `makers/makers.service.ts`, `products/products.service.ts` |
-| NODE_ENV natvrdo v docker-compose.prod.yml | ⚠️ Dočasné řešení | `docker-compose.prod.yml` (je development) |
+| NODE_ENV natvrdo v docker-compose.prod.yml | ✅ Opraveno | výchozí je production, `deploy.sh` jiný režim odmítne |
 | AI usage counter — nutno ověřit ukládání do DB | 🔍 Neověřeno | `ai/ai.service.ts`, `ai.controller.ts` |
 | MakersService.findById zbytečné volání | 🔍 Minor | `products/products.service.ts:24` |
 
@@ -385,7 +387,7 @@ S3_REGION=eu-central
 # SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM
 
 # App
-NODE_ENV=development            # na serveru dočasně development (kvůli synchronize)
+NODE_ENV=development            # lokálně; na serveru VŽDY production (jinak deploy.sh odmítne nasadit)
 PORT=3001
 FRONTEND_URL=http://46.224.46.43
 NEXT_PUBLIC_API_URL=http://46.224.46.43/api

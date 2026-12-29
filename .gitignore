@@ -39,3 +39,6 @@ Thumbs.db
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Stav a zálohy z deploy/deploy.sh (obsahují data uživatelů)
+.deploy/

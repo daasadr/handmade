@@ -4,6 +4,37 @@
 > (pod tento blok s instrukcemi) ve formátu níže. Buď konkrétní — piš CO bylo změněno,
 > PROČ a JAKÝM způsobem. Uveď i soubory. Nikdy nepřepisuj existující záznamy.
 
+## [2026-12-29] Security: Next.js 16.5.3, Node 24 a nasazení s návratem verze
+
+**Typ:** fix (bezpečnost), chore
+**Soubory:** `frontend/package.json`, `frontend/package-lock.json`, `backend/Dockerfile`,
+`frontend/Dockerfile`, `deploy/deploy.sh`, `docker-compose.prod.yml`, `.gitignore`, `CLAUDE.md`
+**Commit:** viz git
+
+### Co bylo změněno
+- `next` a `eslint-config-next` 16.2.3 → 16.5.3, `dompurify` → 3.5.0.
+- Docker images z `node:22-alpine` na `node:24-alpine`.
+- `deploy.sh`: `--pull`, záloha databáze před přepnutím, kontrola backendu i frontendu,
+  automatický návrat předchozí verze, zámek proti dvěma nasazením, úklid cache z buildů.
+- Compose: limit velikosti logů, výchozí `NODE_ENV` je `production`.
+
+### Proč
+- Next.js 16.2.3 měl řadu známých zranitelností včetně prosincových (např. CVE-2026-154801).
+- Bez `--pull` server stavěl nad starým Node obrazem, takže opravy (CVE-2026-111497,
+  node2shell) by se na něj nedostaly.
+- Po nepovedeném nasazení zůstala běžet rozbitá verze a vracelo se ručně. Migrace běžely
+  bez zálohy. Logy Dockeru rostly bez omezení.
+
+### Způsob provedení
+Po proběhlé migraci se předchozí verze sama nevrací: nad změněným schématem by mohla
+naběhnout a chybovat až uživatelům. Skript vypíše cestu k záloze a příkaz pro ruční návrat.
+Skript je vyzkoušený jen simulací s falešným Dockerem (úspěch, rozbitá verze, rozbitá verze
+po migraci, spadlý build, spadlá záloha), ne na serveru.
+
+### Nasazení
+Napoprvé `git pull` zvlášť, jinak ještě běží stará podoba skriptu:
+`cd /opt/handmade && git pull --ff-only && ./deploy/deploy.sh`
+
 ## [2026-12-29] Security: administrace pouštěla každého přihlášeného + převzetí účtu přes Google
 
 **Typ:** fix (bezpečnost)

@@ -28,8 +28,9 @@ export class User {
   @Column({ unique: true })
   email: string;
 
-  @Column({ nullable: true })
-  passwordHash: string;
+  // `type` výslovně: z unie s null TypeORM typ sloupce neodvodí a spadne při startu.
+  @Column({ type: 'varchar', nullable: true })
+  passwordHash: string | null;
 
   @Column({ nullable: true, unique: true })
   googleId?: string;

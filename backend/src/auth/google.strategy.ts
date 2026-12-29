@@ -27,9 +27,12 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     done: any,
   ) {
     const email: string = profile.emails?.[0]?.value ?? '';
+    const verified = profile.emails?.[0]?.verified;
     const result = await this.authService.loginOrRegisterWithGoogle(
       profile.id as string,
       email,
+      // Google posílá boolean, starší odpovědi i řetězec "true".
+      verified === true || verified === 'true',
     );
     done(null, result);
   }

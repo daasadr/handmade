@@ -7,7 +7,12 @@ export class RolesGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const requiredRoles = this.reflector.get<UserRole[]>('roles', context.getHandler());
+    // Čte metodu I třídu. Dřív jen getHandler(): @Roles na celém controlleru
+    // (admin, blog) guard neviděl a pustil každého přihlášeného uživatele.
+    const requiredRoles = this.reflector.getAllAndOverride<UserRole[]>('roles', [
+      context.getHandler(),
+      context.getClass(),
+    ]);
     if (!requiredRoles) return true;
 
     const { user } = context.switchToHttp().getRequest();

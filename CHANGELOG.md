@@ -4,6 +4,34 @@
 > (pod tento blok s instrukcemi) ve formátu níže. Buď konkrétní — piš CO bylo změněno,
 > PROČ a JAKÝM způsobem. Uveď i soubory. Nikdy nepřepisuj existující záznamy.
 
+## [2026-12-29] Security: administrace pouštěla každého přihlášeného + převzetí účtu přes Google
+
+**Typ:** fix (bezpečnost)
+**Soubory:** `backend/src/common/guards/roles.guard.ts`, `backend/src/auth/auth.service.ts`,
+`backend/src/auth/google.strategy.ts`, `backend/src/users/user.entity.ts`,
+nové testy `roles.guard.spec.ts`, `auth.service.spec.ts`
+**Commit:** viz git
+
+### Co bylo změněno
+- `RolesGuard` čte `@Roles` z metody i z třídy (`getAllAndOverride`).
+- Propojení s Google účtem smaže heslo u účtu, jehož e-mail nikdo nepotvrdil.
+- Podle e-mailu se účet propojí nebo založí, jen když Google e-mail ověřil.
+
+### Proč
+- `AdminController` a `BlogController` mají `@Roles(ADMIN)` na třídě, guard ale četl jen
+  metodu. Každý přihlášený tak mohl číst seznam uživatelů, měnit role, plány a VIP
+  (i sám sobě) a upravovat blog.
+- Kdo se předem zaregistroval na cizí e-mail se svým heslem, dostal se do účtu, jakmile
+  se majitel přihlásil přes Google (účet se tím označil za ověřený a heslo zůstalo).
+
+### Způsob provedení
+`passwordHash` se maže hodnotou `null`; `undefined` TypeORM při `save()` přeskočí.
+Schéma DB se nemění, migrace není potřeba. Testy guardu běží nad skutečnými controllery;
+na starém kódu 9 z nich selhalo. Typecheck, build a nové testy OK (Node 24).
+
+### Po nasazení
+Zkontrolovat, kdo má v DB roli `admin` a VIP. Oprava už přidělená práva nikomu nebere.
+
 ## [2026-11-26] Fix: x-api-key musí být keystring:shared_secret (403 od Etsy)
 
 **Typ:** fix

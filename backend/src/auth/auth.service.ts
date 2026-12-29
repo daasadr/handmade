@@ -43,12 +43,26 @@ export class AuthService {
     return { message: 'Registrace proběhla úspěšně. Zkontrolujte svůj email.' };
   }
 
-  async loginOrRegisterWithGoogle(googleId: string, email: string) {
+  async loginOrRegisterWithGoogle(
+    googleId: string,
+    email: string,
+    googleEmailVerified: boolean,
+  ) {
     let user = await this.usersRepo.findOne({ where: { googleId } });
+
+    // Podle e-mailu smíme účet propojit nebo založit, jen když Google potvrdil,
+    // že adresa patří přihlášenému. Jinak by šlo převzít cizí účet.
+    if (!user && !googleEmailVerified) {
+      throw new UnauthorizedException('Google tento e-mail neověřil');
+    }
 
     if (!user && email) {
       user = await this.usersRepo.findOne({ where: { email } });
       if (user) {
+        // Heslo u nepotvrzeného e-mailu mohl nastavit kdokoli (předregistrace na
+        // cizí adresu); po propojení by s ním vstoupil do účtu majitele. Musí být
+        // null, ne undefined: undefined TypeORM při save() přeskočí.
+        if (!user.emailVerified) user.passwordHash = null;
         user.googleId = googleId;
         user.emailVerified = true;
         await this.usersRepo.save(user);
